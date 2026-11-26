@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Cabecalho from './components/Cabecalho.jsx'
 import Rodape from './components/Rodape.jsx'
@@ -8,25 +9,38 @@ import Secao from './pages/Secao.jsx'
 import Entrar from './pages/Entrar.jsx'
 import NaoEncontrada from './pages/NaoEncontrada.jsx'
 import { usePortfolio } from './lib/contexto.jsx'
+import { nomeCurto } from './lib/util.js'
 
 export default function App() {
-  const { pathname } = useLocation()
-  const { perfil } = usePortfolio()
+  const { pathname, hash } = useLocation()
+  const { perfil, sessao } = usePortfolio()
+
+  // troca de página: volta ao topo, ou vai até a âncora (/#partes)
+  useEffect(() => {
+    if (hash) {
+      const alvo = document.getElementById(hash.slice(1))
+      if (alvo) {
+        alvo.scrollIntoView()
+        return
+      }
+    }
+    window.scrollTo(0, 0)
+  }, [pathname, hash])
 
   useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [pathname])
+    if (perfil?.nome) {
+      document.title = `${nomeCurto(perfil)}: portfólio do técnico em Informática, SESI/SENAI`
+    }
+  }, [perfil])
 
   useEffect(() => {
-    if (perfil?.nome) document.title = `Portfólio · ${perfil.nome}`
-  }, [perfil?.nome])
+    document.body.classList.toggle('editando', !!sessao)
+  }, [sessao])
 
-  return (
-    <div className="app">
-      <a className="pular" href="#conteudo">Pular para o conteúdo</a>
-      <BarraEdicao />
+  return createPortal(
+    <>
       <Cabecalho />
-      <main id="conteudo">
+      <main id="top">
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/secao/:id" element={<Secao />} />
@@ -35,6 +49,8 @@ export default function App() {
         </Routes>
       </main>
       <Rodape />
-    </div>
+      <BarraEdicao />
+    </>,
+    document.body,
   )
 }

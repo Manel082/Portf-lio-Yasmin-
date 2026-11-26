@@ -14,8 +14,8 @@ export default function BlocoCodigo({ codigo, linguagem }) {
   return (
     <div className="codigo">
       <div className="codigo__topo">
-        <span>{linguagem || 'Código'}</span>
-        <button onClick={copiar}>{copiado ? 'Copiado' : 'Copiar'}</button>
+        <span className="t-label">{linguagem || 'Código'}</span>
+        <button className="btn btn--secondary" type="button" onClick={copiar}>{copiado ? 'Código copiado' : 'Copiar o código'}</button>
       </div>
       <pre><code>{codigo}</code></pre>
     </div>

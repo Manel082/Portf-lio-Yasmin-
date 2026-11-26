@@ -48,10 +48,10 @@ function lerDemo() {
     if (salvo?.perfil) return salvo
   } catch { /* ignora */ }
   return {
-    perfil: { ...PERFIL_INICIAL },
+    perfil: { ...PERFIL_INICIAL, ...(import.meta.env.VITE_TESTE_CHEIO ? { foto_url: '/teste/a.jpg' } : {}) },
     secoes: SECOES_INICIAIS.map((s) => ({ ...s })),
     subtitulos: SUBTITULOS_INICIAIS.map((s) => ({ ...s })),
-    registros: [],
+    registros: import.meta.env.VITE_TESTE_CHEIO ? registrosDeTeste() : [],
     logada: false,
   }
 }
@@ -62,6 +62,18 @@ function gravarDemo(db) {
   } catch {
     throw new Error('O navegador ficou sem espaço para o modo demonstração. Conecte o Supabase para salvar imagens de verdade.')
   }
+}
+
+// Só no build de teste (VITE_TESTE_CHEIO=1): um projeto com imagens, para checar a página cheia.
+function registrosDeTeste() {
+  return [{
+    id: 'teste-1', subtitulo_id: 'projetos-e-trabalhos-1', titulo: 'Diário de Bordo, API de portfólio para estudantes',
+    bimestre: 3, disciplina: 'Projeto de Back-end', data_registro: '2026-09-18',
+    texto: 'API REST para estudantes guardarem projetos, com cadastro de usuário e CRUD de projetos. A modelagem tem Usuário, Projeto e Mídia, em PostgreSQL com Prisma.',
+    imagens: [{ url: '/teste/b.jpg', legenda: 'Tela do projeto' }, { url: '/teste/c.jpg', legenda: 'Equipe testando a API' }],
+    video_url: '', link_url: 'https://github.com/', link_rotulo: 'Ver o repositório', codigo: '', linguagem: '',
+    tecnologias: ['Node.js', 'PostgreSQL'], ordem: 0, created_at: '2026-09-18T12:00:00Z', updated_at: '2026-09-18T12:00:00Z',
+  }]
 }
 
 const uid = () =>
@@ -258,11 +270,13 @@ const remoto = {
   async deleteRegistro(id) {
     ok(await supabase.from('registros').delete().eq('id', id))
   },
+  // Duas versões de cada foto: a grande (1800px) e a de celular (720px, mesmo nome com -p).
   async uploadImagem(file) {
-    const blob = await comprimirImagem(file, 1800, 0.82)
-    const caminho = `imagens/${new Date().getFullYear()}/${uid()}.jpg`
-    ok(await supabase.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg', upsert: false }))
-    return supabase.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl
+    const [grande, pequena] = await Promise.all([comprimirImagem(file, 1800, 0.82), comprimirImagem(file, 720, 0.8)])
+    const base = `fotos/${uid()}`
+    ok(await supabase.storage.from(BUCKET).upload(`${base}-p.jpg`, pequena, { contentType: 'image/jpeg', upsert: false }))
+    ok(await supabase.storage.from(BUCKET).upload(`${base}.jpg`, grande, { contentType: 'image/jpeg', upsert: false }))
+    return supabase.storage.from(BUCKET).getPublicUrl(`${base}.jpg`).data.publicUrl
   },
   async getSessao() {
     const { data } = await supabase.auth.getSession()

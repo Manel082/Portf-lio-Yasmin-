@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, MODO_DEMO } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
+import Campo from '../components/Campo.jsx'
 
 export default function Entrar() {
   const { sessao } = usePortfolio()
 
   return (
-    <div className="container entrar">
-      <div className="entrar__caixa">
-        <p className="sobretitulo">Área de edição</p>
+    <div className="pagina">
+      <div className="wrap pagina__topo entrar">
+        <p className="t-label muted">Área de edição</p>
         {sessao && !MODO_DEMO ? <TrocarSenha /> : <Login />}
       </div>
     </div>
@@ -40,32 +41,31 @@ function Login() {
   if (MODO_DEMO) {
     return (
       <>
-        <h1 className="titulo-secao">Entrar para editar o portfólio</h1>
-        <p>
-          O site está rodando sem banco de dados. No modo demonstração, o que você escrever fica salvo só neste
-          navegador. Para publicar de verdade, siga o README e conecte o Supabase.
+        <h1>Entrar para editar o portfólio</h1>
+        <p className="t-lead measure">
+          Este endereço roda sem banco de dados. O que você escrever aqui fica salvo só neste navegador.
         </p>
-        <button className="botao" onClick={async () => { await api.entrar(); navegar('/') }}>
-          Entrar no modo demonstração
-        </button>
+        <div className="btn-row">
+          <button className="btn btn--primary" type="button" onClick={async () => { await api.entrar(); navegar('/') }}>
+            Entrar no modo demonstração
+          </button>
+        </div>
       </>
     )
   }
 
   return (
     <>
-      <h1 className="titulo-secao">Entrar para editar o portfólio</h1>
-      <form className="form" onSubmit={entrar}>
-        <label className="campo">
-          <span>E-mail</span>
-          <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label className="campo">
-          <span>Senha</span>
-          <input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
-        </label>
-        {erro && <p className="erro-campo">{erro}</p>}
-        <button className="botao" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+      <h1>Entrar para editar o portfólio</h1>
+      <form className="form" onSubmit={entrar} noValidate>
+        <Campo id="e-email" rotulo="E-mail" largo>
+          <input id="e-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </Campo>
+        <Campo id="e-senha" rotulo="Senha" largo>
+          <input id="e-senha" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+        </Campo>
+        <div className="btn-row"><button className="btn btn--primary" disabled={enviando}>{enviando ? 'Entrando' : 'Entrar para editar'}</button></div>
+        <p className="form__status" role="status">{erro}</p>
       </form>
     </>
   )
@@ -98,19 +98,17 @@ function TrocarSenha() {
 
   return (
     <>
-      <h1 className="titulo-secao">Trocar senha</h1>
-      <p>Você já entrou. Se quiser, troque aqui a senha provisória por uma sua.</p>
-      <form className="form" onSubmit={salvar}>
-        <label className="campo">
-          <span>Nova senha</span>
-          <input type="password" autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} required />
-        </label>
-        <label className="campo">
-          <span>Repita a nova senha</span>
-          <input type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} required />
-        </label>
-        {erro && <p className="erro-campo">{erro}</p>}
-        <button className="botao" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar nova senha'}</button>
+      <h1>Trocar senha</h1>
+      <p className="t-lead measure">Troque a senha provisória por uma que só você saiba.</p>
+      <form className="form" onSubmit={salvar} noValidate>
+        <Campo id="s-nova" rotulo="Nova senha, com 8 caracteres ou mais" largo>
+          <input id="s-nova" type="password" autoComplete="new-password" value={nova} onChange={(e) => setNova(e.target.value)} required />
+        </Campo>
+        <Campo id="s-repetir" rotulo="A nova senha de novo" largo>
+          <input id="s-repetir" type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} required />
+        </Campo>
+        <div className="btn-row"><button className="btn btn--primary" disabled={enviando}>{enviando ? 'Salvando' : 'Salvar a nova senha'}</button></div>
+        <p className="form__status" role="status">{erro}</p>
       </form>
     </>
   )

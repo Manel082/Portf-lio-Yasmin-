@@ -1,0 +1,10 @@
+{
+ "page": null,
+ "dir": "/home/claude/portf-lio-yasmin-",
+ "kind": "service",
+ "start": "2026-11-26T21:13:20.816Z",
+ "by": "start.mjs",
+ "url": "http://localhost:4175/",
+ "category": "portfólio escolar de Informática",
+ "primary": "Ver os projetos"
+}

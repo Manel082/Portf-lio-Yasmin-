@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../lib/api.js'
 
-// Lista de imagens com legenda. valor = [{ url, legenda }]
+// Lista de imagens. valor = [{ url, legenda }]; a "legenda" é a descrição para leitores de tela (alt).
 export default function EditorImagens({ valor, aoMudar }) {
   const entrada = useRef(null)
   const [enviando, setEnviando] = useState(0)
@@ -36,34 +36,32 @@ export default function EditorImagens({ valor, aoMudar }) {
   }
 
   return (
-    <div className="editor-imagens">
+    <div className="editor-imagens stack-4">
       {valor.length > 0 && (
         <ul className="editor-imagens__lista">
           {valor.map((img, i) => (
             <li key={img.url + i} className="editor-imagens__item">
               <img src={img.url} alt="" />
-              <div className="editor-imagens__campos">
-                <input
-                  type="text"
-                  placeholder="Legenda (opcional)"
-                  value={img.legenda ?? ''}
-                  onChange={(e) => atualizar(i, { legenda: e.target.value })}
-                />
-                <div className="editor-imagens__acoes">
-                  <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Mover para cima">↑</button>
-                  <button type="button" onClick={() => mover(i, 1)} disabled={i === valor.length - 1} aria-label="Mover para baixo">↓</button>
-                  <button type="button" className="perigo" onClick={() => remover(i)}>Remover</button>
+              <div className="field">
+                <label htmlFor={`img-${i}`}>O que a imagem mostra</label>
+                <input id={`img-${i}`} value={img.legenda ?? ''} onChange={(e) => atualizar(i, { legenda: e.target.value })} />
+                <div className="btn-row">
+                  <button type="button" className="btn btn--secondary" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Mover a imagem para cima">↑</button>
+                  <button type="button" className="btn btn--secondary" onClick={() => mover(i, 1)} disabled={i === valor.length - 1} aria-label="Mover a imagem para baixo">↓</button>
+                  <button type="button" className="btn btn--secondary perigo" onClick={() => remover(i)}>Remover a imagem</button>
                 </div>
               </div>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" className="botao botao--suave" onClick={() => entrada.current?.click()} disabled={enviando > 0}>
-        {enviando > 0 ? `Enviando ${enviando}…` : '+ Adicionar fotos'}
-      </button>
+      <div className="btn-row">
+        <button type="button" className="btn btn--secondary" onClick={() => entrada.current?.click()} disabled={enviando > 0}>
+          {enviando > 0 ? `Enviando ${enviando}` : 'Adicionar imagens'}
+        </button>
+      </div>
       <input ref={entrada} type="file" accept="image/*" multiple hidden onChange={escolher} />
-      {erro && <p className="erro-campo">{erro}</p>}
+      {erro && <p className="field__error">{erro}</p>}
     </div>
   )
 }

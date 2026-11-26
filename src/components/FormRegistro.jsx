@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Modal from './Modal.jsx'
+import Campo from './Campo.jsx'
 import EditorImagens from './EditorImagens.jsx'
 import { api } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
@@ -20,14 +21,9 @@ const VAZIO = {
   tecnologias: [],
 }
 
-export default function FormRegistro({ registro, subtitulo, bimestral, bimestrePadrao, extrasAbertos, aoFechar, aoSalvar }) {
+export default function FormRegistro({ registro, subtitulo, bimestral, extrasAbertos, aoFechar, aoSalvar }) {
   const { notificar } = usePortfolio()
-  const [d, setD] = useState(() => ({
-    ...VAZIO,
-    bimestre: bimestral ? bimestrePadrao ?? null : null,
-    ...registro,
-    subtitulo_id: registro?.subtitulo_id ?? subtitulo.id,
-  }))
+  const [d, setD] = useState(() => ({ ...VAZIO, ...registro, subtitulo_id: registro?.subtitulo_id ?? subtitulo.id }))
   const [tecTexto, setTecTexto] = useState((registro?.tecnologias ?? []).join(', '))
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -38,7 +34,7 @@ export default function FormRegistro({ registro, subtitulo, bimestral, bimestreP
   async function salvar(e) {
     e?.preventDefault()
     if (!d.titulo.trim() && !d.texto.trim() && !d.imagens.length) {
-      setErro('Escreva um título, um texto ou adicione pelo menos uma foto.')
+      setErro('Escreva um título ou um texto, ou adicione uma imagem.')
       return
     }
     setSalvando(true)
@@ -63,109 +59,76 @@ export default function FormRegistro({ registro, subtitulo, bimestral, bimestreP
   return (
     <Modal
       largo
-      titulo={registro?.id ? 'Editar registro' : `Novo registro em “${subtitulo.titulo}”`}
+      titulo={registro?.id ? 'Editar registro' : `Novo registro em ${subtitulo.titulo}`}
       aoFechar={aoFechar}
       rodape={
         <>
-          {erro && <p className="erro-campo">{erro}</p>}
-          <button type="button" className="botao botao--fantasma" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" form="form-registro" className="botao" disabled={salvando}>
-            {salvando ? 'Salvando…' : 'Salvar'}
+          <button type="submit" form="form-registro" className="btn btn--primary" disabled={salvando}>
+            {salvando ? 'Salvando' : 'Salvar o registro'}
           </button>
+          <button type="button" className="btn btn--secondary" onClick={aoFechar}>Cancelar</button>
+          <p className="form__status" role="status">{erro}</p>
         </>
       }
     >
-      <form id="form-registro" className="form" onSubmit={salvar}>
-        {subtitulo.dica && <p className="form__dica">{subtitulo.dica}</p>}
+      <form id="form-registro" className="form" onSubmit={salvar} noValidate>
+        {subtitulo.dica && <p className="t-small editor__dica">{subtitulo.dica}</p>}
 
-        <label className="campo">
-          <span>Título</span>
-          <input value={d.titulo} onChange={muda('titulo')} placeholder="Ex.: Protótipo de robô seguidor de linha" />
-        </label>
+        <Campo id="r-titulo" rotulo="Título" largo>
+          <input id="r-titulo" value={d.titulo} onChange={muda('titulo')} />
+        </Campo>
 
-        <div className="form__linha">
-          {bimestral && (
-            <label className="campo">
-              <span>Bimestre</span>
-              <select value={d.bimestre ?? ''} onChange={muda('bimestre')}>
-                <option value="">Sem bimestre</option>
-                <option value="1">1º bimestre</option>
-                <option value="2">2º bimestre</option>
-                <option value="3">3º bimestre</option>
-                <option value="4">4º bimestre</option>
-              </select>
-            </label>
-          )}
-          <label className="campo">
-            <span>Disciplina / UC</span>
-            <input list="lista-disciplinas" value={d.disciplina ?? ''} onChange={muda('disciplina')} placeholder="Ex.: Banco de Dados" />
-            <datalist id="lista-disciplinas">
-              {DISCIPLINAS_SUGERIDAS.map((x) => <option key={x} value={x} />)}
-            </datalist>
-          </label>
-          <label className="campo">
-            <span>Data</span>
-            <input type="date" value={d.data_registro ?? ''} onChange={muda('data_registro')} />
-          </label>
-        </div>
+        {bimestral && (
+          <Campo id="r-bimestre" rotulo="Bimestre">
+            <select id="r-bimestre" value={d.bimestre ?? ''} onChange={muda('bimestre')}>
+              <option value="">Sem bimestre</option>
+              <option value="1">1º bimestre</option>
+              <option value="2">2º bimestre</option>
+              <option value="3">3º bimestre</option>
+              <option value="4">4º bimestre</option>
+            </select>
+          </Campo>
+        )}
+        <Campo id="r-disciplina" rotulo="Disciplina ou unidade curricular">
+          <input id="r-disciplina" list="lista-disciplinas" value={d.disciplina ?? ''} onChange={muda('disciplina')} />
+          <datalist id="lista-disciplinas">
+            {DISCIPLINAS_SUGERIDAS.map((x) => <option key={x} value={x} />)}
+          </datalist>
+        </Campo>
+        <Campo id="r-data" rotulo="Data">
+          <input id="r-data" type="date" value={d.data_registro ?? ''} onChange={muda('data_registro')} />
+        </Campo>
 
-        <label className="campo">
-          <span>Texto</span>
-          <textarea
-            rows={9}
-            value={d.texto ?? ''}
-            onChange={muda('texto')}
-            placeholder="Escreva com suas palavras. Deixe uma linha em branco para começar outro parágrafo."
-          />
-        </label>
+        <Campo id="r-texto" rotulo="Texto (uma linha em branco começa outro parágrafo)" largo>
+          <textarea id="r-texto" rows={10} value={d.texto ?? ''} onChange={muda('texto')} />
+        </Campo>
 
-        <div className="campo">
-          <span>Fotos e prints</span>
+        <div className="field field--full">
+          <span className="field__rotulo">Imagens</span>
           <EditorImagens valor={d.imagens ?? []} aoMudar={(imagens) => setD((v) => ({ ...v, imagens }))} />
         </div>
 
-        <details className="form__extras" open={extrasAbertos || temExtras}>
+        <details className="editor__extras field--full" open={extrasAbertos || temExtras}>
           <summary>Vídeo, link, código e tecnologias</summary>
-          <div className="form__extras-corpo">
-
-          <label className="campo">
-            <span>Link de vídeo (YouTube, Google Drive ou Vimeo)</span>
-            <input value={d.video_url ?? ''} onChange={muda('video_url')} placeholder="https://youtu.be/…" />
-          </label>
-
-          <div className="form__linha">
-            <label className="campo campo--largo">
-              <span>Link (GitHub, relatório, apresentação…)</span>
-              <input value={d.link_url ?? ''} onChange={muda('link_url')} placeholder="https://github.com/…" />
-            </label>
-            <label className="campo">
-              <span>Texto do botão</span>
-              <input value={d.link_rotulo ?? ''} onChange={muda('link_rotulo')} placeholder="Ver repositório" />
-            </label>
-          </div>
-
-          <label className="campo">
-            <span>Tecnologias (separe por vírgula)</span>
-            <input value={tecTexto} onChange={(e) => setTecTexto(e.target.value)} placeholder="React, Node.js, PostgreSQL" />
-          </label>
-
-          <div className="form__linha">
-            <label className="campo">
-              <span>Linguagem do código</span>
-              <input value={d.linguagem ?? ''} onChange={muda('linguagem')} placeholder="JavaScript, SQL, Python…" />
-            </label>
-          </div>
-          <label className="campo">
-            <span>Trecho de código</span>
-            <textarea
-              className="codigo-entrada"
-              rows={8}
-              spellCheck={false}
-              value={d.codigo ?? ''}
-              onChange={muda('codigo')}
-              placeholder="Cole aqui o código"
-            />
-          </label>
+          <div className="form">
+            <Campo id="r-video" rotulo="Link do vídeo (YouTube, Google Drive ou Vimeo)" largo>
+              <input id="r-video" type="url" value={d.video_url ?? ''} onChange={muda('video_url')} />
+            </Campo>
+            <Campo id="r-link" rotulo="Link do projeto (GitHub, relatório, apresentação)">
+              <input id="r-link" type="url" value={d.link_url ?? ''} onChange={muda('link_url')} />
+            </Campo>
+            <Campo id="r-link-rotulo" rotulo="Texto do link (ex.: Ver o repositório)">
+              <input id="r-link-rotulo" value={d.link_rotulo ?? ''} onChange={muda('link_rotulo')} />
+            </Campo>
+            <Campo id="r-tec" rotulo="Tecnologias, separadas por vírgula" largo>
+              <input id="r-tec" value={tecTexto} onChange={(e) => setTecTexto(e.target.value)} />
+            </Campo>
+            <Campo id="r-linguagem" rotulo="Linguagem do código">
+              <input id="r-linguagem" value={d.linguagem ?? ''} onChange={muda('linguagem')} />
+            </Campo>
+            <Campo id="r-codigo" rotulo="Trecho de código" largo>
+              <textarea id="r-codigo" className="mono" rows={8} spellCheck={false} value={d.codigo ?? ''} onChange={muda('codigo')} />
+            </Campo>
           </div>
         </details>
       </form>

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { fontes } from '../lib/util.js'
 
-export default function Galeria({ imagens }) {
+// Fotos do registro numa proporção só (4:3). Sem legenda embaixo: o texto dela vira o alt da imagem.
+export default function Galeria({ imagens, titulo }) {
   const [aberta, setAberta] = useState(null)
   const fechar = useCallback(() => setAberta(null), [])
   const passo = useCallback(
@@ -24,35 +26,29 @@ export default function Galeria({ imagens }) {
     }
   }, [aberta, fechar, passo])
 
-  const classe = imagens.length === 1 ? 'galeria galeria--uma' : imagens.length === 2 ? 'galeria galeria--duas' : 'galeria'
+  const alt = (img, i) => img.legenda || `${titulo || 'Registro'}, imagem ${i + 1}`
+  const cols = imagens.length === 1 ? 'galeria--1' : imagens.length === 2 ? 'galeria--2' : 'galeria--3'
 
   return (
     <>
-      <div className={classe}>
+      <div className={`galeria ${cols}`}>
         {imagens.map((img, i) => (
-          <figure key={img.url + i}>
-            <button className="galeria__item" onClick={() => setAberta(i)} aria-label={`Ampliar imagem ${i + 1}`}>
-              <img src={img.url} alt={img.legenda || ''} loading="lazy" />
-            </button>
-            {img.legenda && <figcaption>{img.legenda}</figcaption>}
-          </figure>
+          <button key={img.url + i} type="button" className="galeria__item m-zoom" onClick={() => setAberta(i)} aria-label={`Ampliar: ${alt(img, i)}`}>
+            <img {...fontes(img.url, '(max-width: 639px) 50vw, 420px')} alt={alt(img, i)} loading="lazy" />
+          </button>
         ))}
       </div>
 
       {aberta !== null &&
         createPortal(
-          <div className="lightbox" role="dialog" aria-modal="true" onClick={fechar}>
-            <figure onClick={(e) => e.stopPropagation()}>
-              <img src={imagens[aberta].url} alt={imagens[aberta].legenda || ''} />
-              {imagens[aberta].legenda && <figcaption>{imagens[aberta].legenda}</figcaption>}
-            </figure>
-            <button className="lightbox__fechar" onClick={fechar} aria-label="Fechar">✕</button>
+          <div className="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" onClick={fechar}>
+            <img src={imagens[aberta].url} alt={alt(imagens[aberta], aberta)} onClick={(e) => e.stopPropagation()} />
+            <button className="btn btn--secondary lightbox__fechar" type="button" onClick={fechar}>Fechar</button>
             {imagens.length > 1 && (
-              <>
-                <button className="lightbox__seta lightbox__seta--esq" onClick={(e) => { e.stopPropagation(); passo(-1) }} aria-label="Anterior">‹</button>
-                <button className="lightbox__seta lightbox__seta--dir" onClick={(e) => { e.stopPropagation(); passo(1) }} aria-label="Próxima">›</button>
-                <span className="lightbox__contador">{aberta + 1} / {imagens.length}</span>
-              </>
+              <div className="btn-row lightbox__setas" onClick={(e) => e.stopPropagation()}>
+                <button className="btn btn--secondary" type="button" onClick={() => passo(-1)}>Imagem anterior</button>
+                <button className="btn btn--secondary" type="button" onClick={() => passo(1)}>Próxima imagem</button>
+              </div>
             )}
           </div>,
           document.body,

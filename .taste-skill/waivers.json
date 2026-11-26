@@ -1,0 +1,3 @@
+[
+  { "check": "assets", "target": "the page", "reason": "a sessão de build não tem internet; o link do Google Fonts (Host Grotesk) é o que start.mjs imprimiu e carrega no site publicado na Vercel" }
+]

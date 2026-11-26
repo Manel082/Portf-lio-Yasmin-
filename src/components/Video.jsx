@@ -1,12 +1,12 @@
 import { embedDeVideo, urlSegura } from '../lib/util.js'
 
-export default function Video({ url }) {
+export default function Video({ url, titulo }) {
   const v = embedDeVideo(url)
   if (!v) return null
   if (v.tipo === 'iframe') {
     return (
       <div className="video">
-        <iframe src={v.src} title="Vídeo" allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
+        <iframe src={v.src} title={`Vídeo: ${titulo || 'registro'}`} allow="encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
       </div>
     )
   }
@@ -18,7 +18,5 @@ export default function Video({ url }) {
     )
   }
   const link = urlSegura(v.src)
-  return link ? (
-    <a className="botao botao--suave botao--pequeno" href={link} target="_blank" rel="noreferrer">Assistir ao vídeo ↗</a>
-  ) : null
+  return link ? <a className="link" href={link} target="_blank" rel="noreferrer">Assistir ao vídeo</a> : null
 }

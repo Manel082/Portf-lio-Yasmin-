@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
-import { numero, plural } from '../lib/util.js'
+import { iniciarMovimento } from '../lib/kit.js'
+import { plural } from '../lib/util.js'
 import CartaoRegistro from '../components/CartaoRegistro.jsx'
 import FormRegistro from '../components/FormRegistro.jsx'
 import FormSimples from '../components/FormSimples.jsx'
@@ -11,13 +12,13 @@ import FichaPerfil from '../components/FichaPerfil.jsx'
 import Carregando from '../components/Carregando.jsx'
 import NaoEncontrada from './NaoEncontrada.jsx'
 
+const BIMESTRES = [1, 2, 3, 4]
+
 export default function Secao() {
   const { id } = useParams()
   const { secoes, editando, carregando, recarregar, notificar } = usePortfolio()
-  const [registros, setRegistros] = useState([])
-  const [carregandoRegs, setCarregandoRegs] = useState(true)
-  const [bimestre, setBimestre] = useState(0)
-  const [formReg, setFormReg] = useState(null) // { subtitulo, registro? }
+  const [registros, setRegistros] = useState(null)
+  const [formReg, setFormReg] = useState(null) // { subtitulo, registro?, bimestre? }
   const [formSub, setFormSub] = useState(null) // { subtitulo? }
   const [formSecao, setFormSecao] = useState(false)
   const [formPerfil, setFormPerfil] = useState(false)
@@ -28,31 +29,22 @@ export default function Secao() {
   const bimestral = secao?.periodicidade === 'Bimestral'
 
   const carregar = useCallback(async () => {
-    setCarregandoRegs(true)
     try {
       setRegistros(await api.listRegistros(id))
     } catch (e) {
+      setRegistros([])
       notificar(e.message, 'erro')
-    } finally {
-      setCarregandoRegs(false)
     }
   }, [id, notificar])
 
   useEffect(() => {
-    setBimestre(0)
+    setRegistros(null)
     carregar()
   }, [carregar])
 
-  const visiveis = useMemo(() => {
-    const lista = bimestre ? registros.filter((r) => r.bimestre === bimestre) : registros
-    return [...lista].sort((a, b) => (a.bimestre ?? 9) - (b.bimestre ?? 9))
-  }, [registros, bimestre])
-
-  const contagemBim = useMemo(() => {
-    const c = { 0: registros.length, 1: 0, 2: 0, 3: 0, 4: 0 }
-    registros.forEach((r) => r.bimestre && c[r.bimestre]++)
-    return c
-  }, [registros])
+  useEffect(() => {
+    if (!carregando) iniciarMovimento()
+  }, [carregando])
 
   if (carregando) return <Carregando />
   if (!secao) return <NaoEncontrada />
@@ -105,158 +97,135 @@ export default function Secao() {
   async function salvarSecao(titulo, descricao) {
     await api.saveSecao({ id: secao.id, titulo, descricao })
     setFormSecao(false)
-    notificar('Seção atualizada.')
+    notificar('Parte atualizada.')
     await recarregar()
   }
 
+  const cartoes = (lista, sub, nivel) =>
+    lista.map((r) => (
+      <CartaoRegistro
+        key={r.id}
+        registro={r}
+        nivel={nivel}
+        editando={editando}
+        aoEditar={() => setFormReg({ subtitulo: sub, registro: r })}
+        aoExcluir={() => excluirRegistro(r)}
+      />
+    ))
+
   return (
-    <>
-      <section className="faixa-secao">
-        <div className="container faixa-secao__grade">
-          <span className="faixa-secao__num" aria-hidden="true">{numero(secao.ordem)}</span>
-          <div>
-            <p className="sobretitulo sobretitulo--claro">
-              Seção {secao.ordem} de {secoes.length} · {secao.periodicidade}
-            </p>
-            <h1>{secao.titulo}</h1>
-            {secao.descricao && <p className="faixa-secao__desc">{secao.descricao}</p>}
-            {editando && (
-              <button className="botao botao--claro botao--pequeno" onClick={() => setFormSecao(true)}>
-                Editar título e descrição
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <div className="container secao-layout">
-        <aside className="indice">
-          <p className="indice__titulo">Nesta seção</p>
-          <ol>
-            {secao.id === 'quem-sou-eu' && (
-              <li><a href="#identificacao">Identificação</a></li>
-            )}
-            {secao.subtitulos.map((t) => (
-              <li key={t.id}><a href={`#sub-${t.id}`}>{t.titulo}</a></li>
-            ))}
-          </ol>
-        </aside>
-
-        <div className="secao-conteudo">
-          {bimestral && (
-            <div className="abas" role="tablist" aria-label="Filtrar por bimestre">
-              {[0, 1, 2, 3, 4].map((b) => (
-                <button
-                  key={b}
-                  role="tab"
-                  aria-selected={bimestre === b}
-                  className={`aba ${bimestre === b ? 'aba--ativa' : ''}`}
-                  onClick={() => setBimestre(b)}
-                >
-                  {b === 0 ? 'Todos' : `${b}º bimestre`}
-                  <span className="aba__cont">{contagemBim[b]}</span>
-                </button>
-              ))}
+    <div className="pagina">
+      <div className="wrap">
+        <header className="pagina__topo">
+          <p className="t-label muted">
+            Parte {secao.ordem} de {secoes.length}, {secao.periodicidade.toLowerCase()}
+          </p>
+          <h1>{secao.titulo}</h1>
+          {secao.descricao && <p className="t-lead measure">{secao.descricao}</p>}
+          {editando && (
+            <div className="btn-row">
+              <button className="btn btn--secondary" type="button" onClick={() => setFormSecao(true)}>Editar título e descrição</button>
             </div>
           )}
-
-          {secao.id === 'quem-sou-eu' && (
-            <FichaPerfil editando={editando} aoEditar={() => setFormPerfil(true)} />
+          {secao.subtitulos.length > 1 && (
+            <nav className="pagina__indice" aria-label="Nesta parte">
+              <ul>
+                {secao.subtitulos.map((t) => (
+                  <li key={t.id}><a className="link" href={`#sub-${t.id}`}>{t.titulo}</a></li>
+                ))}
+              </ul>
+            </nav>
           )}
+        </header>
 
-          {carregandoRegs ? (
-            <Carregando />
-          ) : (
-            secao.subtitulos.map((sub, i) => {
-              const regs = visiveis.filter((r) => r.subtitulo_id === sub.id)
-              return (
-                <section key={sub.id} id={`sub-${sub.id}`} className="subtitulo">
-                  <header className="subtitulo__cabeca">
-                    <span className="subtitulo__num">{secao.ordem}.{i + 1}</span>
-                    <h2>{sub.titulo}</h2>
-                    {regs.length > 0 && (
-                      <span className="subtitulo__cont">{plural(regs.length, 'registro', 'registros')}</span>
-                    )}
-                  </header>
+        {secao.id === 'quem-sou-eu' && <FichaPerfil editando={editando} aoEditar={() => setFormPerfil(true)} />}
 
-                  {editando && (
-                    <div className="subtitulo__ferramentas">
-                      {sub.dica && <p className="subtitulo__dica"><strong>Para escrever aqui:</strong> {sub.dica}</p>}
-                      <div className="subtitulo__botoes">
-                        <button onClick={() => setFormSub({ subtitulo: sub })}>Renomear</button>
-                        <button onClick={() => mover(sub, -1)} disabled={i === 0} aria-label="Subir subtítulo">↑</button>
-                        <button onClick={() => mover(sub, 1)} disabled={i === secao.subtitulos.length - 1} aria-label="Descer subtítulo">↓</button>
-                        {apagarSub === sub.id ? (
-                          <>
-                            <span className="aviso-inline">
-                              Apaga também {plural(registros.filter((r) => r.subtitulo_id === sub.id).length, 'registro', 'registros')}.
-                            </span>
-                            <button className="perigo" onClick={() => excluirSubtitulo(sub)}>Confirmar</button>
-                            <button onClick={() => setApagarSub(null)}>Cancelar</button>
-                          </>
-                        ) : (
-                          <button className="perigo" onClick={() => setApagarSub(sub.id)}>Apagar</button>
-                        )}
+        {registros === null ? (
+          <Carregando />
+        ) : (
+          secao.subtitulos.map((sub, i) => {
+            const regs = registros.filter((r) => r.subtitulo_id === sub.id)
+            const semBimestre = regs.filter((r) => !r.bimestre)
+            return (
+              <section key={sub.id} id={`sub-${sub.id}`} className="subtitulo" aria-labelledby={`sub-h-${sub.id}`}>
+                <h2 id={`sub-h-${sub.id}`}>{sub.titulo}</h2>
+
+                {editando && (
+                  <div className="subtitulo__edicao">
+                    {sub.dica && <p className="t-small"><strong>Para escrever aqui:</strong> {sub.dica}</p>}
+                    <div className="btn-row">
+                      <button className="btn btn--primary" type="button" onClick={() => setFormReg({ subtitulo: sub })}>Adicionar registro</button>
+                      <button className="btn btn--secondary" type="button" onClick={() => setFormSub({ subtitulo: sub })}>Renomear</button>
+                      <button className="btn btn--secondary" type="button" onClick={() => mover(sub, -1)} disabled={i === 0} aria-label="Subir subtítulo">↑</button>
+                      <button className="btn btn--secondary" type="button" onClick={() => mover(sub, 1)} disabled={i === secao.subtitulos.length - 1} aria-label="Descer subtítulo">↓</button>
+                      {apagarSub === sub.id ? (
+                        <>
+                          <button className="btn btn--secondary perigo" type="button" onClick={() => excluirSubtitulo(sub)}>
+                            Apagar com {plural(regs.length, 'registro', 'registros')}
+                          </button>
+                          <button className="btn btn--secondary" type="button" onClick={() => setApagarSub(null)}>Cancelar</button>
+                        </>
+                      ) : (
+                        <button className="btn btn--secondary perigo" type="button" onClick={() => setApagarSub(sub.id)}>Apagar subtítulo</button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {regs.length === 0 && !editando && <p className="muted">Ainda sem registros nesta parte.</p>}
+
+                {bimestral ? (
+                  <>
+                    {BIMESTRES.map((b) => {
+                      const doBim = regs.filter((r) => r.bimestre === b)
+                      if (!doBim.length) return null
+                      return (
+                        <div className="bimestre" key={b}>
+                          <h3>{b}º bimestre</h3>
+                          <div className="lista-registros">{cartoes(doBim, sub, 4)}</div>
+                        </div>
+                      )
+                    })}
+                    {semBimestre.length > 0 && (
+                      <div className="bimestre">
+                        <h3>Sem bimestre</h3>
+                        <div className="lista-registros">{cartoes(semBimestre, sub, 4)}</div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </>
+                ) : (
+                  regs.length > 0 && <div className="lista-registros">{cartoes(regs, sub, 3)}</div>
+                )}
+              </section>
+            )
+          })
+        )}
 
-                  {regs.length > 0 ? (
-                    <div className="lista-registros">
-                      {regs.map((r) => (
-                        <CartaoRegistro
-                          key={r.id}
-                          registro={r}
-                          editando={editando}
-                          aoEditar={() => setFormReg({ subtitulo: sub, registro: r })}
-                          aoExcluir={() => excluirRegistro(r)}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    !editando && (
-                      <p className="vazio">
-                        {bimestre ? `Nada registrado no ${bimestre}º bimestre.` : 'Esta parte ainda vai ser preenchida.'}
-                      </p>
-                    )
-                  )}
+        {editando && (
+          <div className="btn-row pagina__novo">
+            <button className="btn btn--secondary" type="button" onClick={() => setFormSub({})}>Adicionar subtítulo nesta parte</button>
+          </div>
+        )}
 
-                  {editando && (
-                    <button className="adicionar" onClick={() => setFormReg({ subtitulo: sub })}>
-                      + Adicionar registro em “{sub.titulo}”
-                    </button>
-                  )}
-                </section>
-              )
-            })
+        <nav className="paginacao" aria-label="Outras partes">
+          {anterior ? (
+            <Link className="paginacao__link card" to={`/secao/${anterior.id}`}>
+              <span className="t-label muted">Parte anterior</span>
+              <span className="t-card">{anterior.titulo}</span>
+            </Link>
+          ) : (
+            <Link className="paginacao__link card" to="/">
+              <span className="t-label muted">Voltar</span>
+              <span className="t-card">Início</span>
+            </Link>
           )}
-
-          {editando && (
-            <button className="adicionar adicionar--forte" onClick={() => setFormSub({})}>
-              + Novo subtítulo nesta seção
-            </button>
+          {proxima && (
+            <Link className="paginacao__link card" to={`/secao/${proxima.id}`}>
+              <span className="t-label muted">Próxima parte</span>
+              <span className="t-card">{proxima.titulo}</span>
+            </Link>
           )}
-
-          <nav className="paginacao" aria-label="Outras seções">
-            {anterior ? (
-              <Link to={`/secao/${anterior.id}`} className="paginacao__link">
-                <small>← Anterior</small>
-                <span>{anterior.titulo}</span>
-              </Link>
-            ) : (
-              <Link to="/" className="paginacao__link">
-                <small>← Voltar</small>
-                <span>Início</span>
-              </Link>
-            )}
-            {proxima && (
-              <Link to={`/secao/${proxima.id}`} className="paginacao__link paginacao__link--dir">
-                <small>Próxima →</small>
-                <span>{proxima.titulo}</span>
-              </Link>
-            )}
-          </nav>
-        </div>
+        </nav>
       </div>
 
       {formReg && (
@@ -264,7 +233,6 @@ export default function Secao() {
           subtitulo={formReg.subtitulo}
           registro={formReg.registro}
           bimestral={bimestral}
-          bimestrePadrao={bimestre || null}
           extrasAbertos={secao.id === 'projetos-e-trabalhos'}
           aoFechar={() => setFormReg(null)}
           aoSalvar={depoisDeSalvar}
@@ -275,7 +243,7 @@ export default function Secao() {
         <FormSimples
           titulo={formSub.subtitulo ? 'Renomear subtítulo' : 'Novo subtítulo'}
           rotulo1="Nome do subtítulo"
-          rotulo2="Orientação para você mesma (só aparece no modo edição)"
+          rotulo2="Orientação para você (só aparece no modo edição)"
           valor1={formSub.subtitulo?.titulo}
           valor2={formSub.subtitulo?.dica}
           aoFechar={() => setFormSub(null)}
@@ -285,8 +253,8 @@ export default function Secao() {
 
       {formSecao && (
         <FormSimples
-          titulo="Editar seção"
-          rotulo1="Título da seção"
+          titulo="Editar a parte"
+          rotulo1="Título"
           rotulo2="Descrição curta"
           valor1={secao.titulo}
           valor2={secao.descricao}
@@ -296,6 +264,6 @@ export default function Secao() {
       )}
 
       {formPerfil && <FormPerfil aoFechar={() => setFormPerfil(false)} />}
-    </>
+    </div>
   )
 }

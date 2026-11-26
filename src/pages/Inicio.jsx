@@ -1,93 +1,181 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
-import Ilustracao from '../components/Ilustracao.jsx'
-import FormPerfil from '../components/FormPerfil.jsx'
+import { iniciarMovimento, montarMomentos } from '../lib/kit.js'
+import { ACAO_PRINCIPAL, ROTA_PROJETOS, fontes, formatarData, nomeCurto, plural, resumo } from '../lib/util.js'
 import Carregando from '../components/Carregando.jsx'
-import { numero, plural } from '../lib/util.js'
+
+const SETA = (
+  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path className="m-arrow__stem" d="M1 6h8" />
+    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+  </svg>
+)
 
 export default function Inicio() {
-  const { perfil, secoes, editando, carregando, erro } = usePortfolio()
-  const [editarPerfil, setEditarPerfil] = useState(false)
+  const { perfil, secoes, carregando, erro } = usePortfolio()
+  const [projetos, setProjetos] = useState(null)
 
-  if (carregando) return <Carregando />
-  if (erro && !perfil) return <div className="container vazio-grande"><p>{erro}</p></div>
+  useEffect(() => {
+    api.listRegistros('projetos-e-trabalhos')
+      .then((r) => setProjetos([...r].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))))
+      .catch(() => setProjetos([]))
+  }, [])
 
-  const p = perfil ?? {}
-  const turma = [p.serie, p.turma && `Turma ${p.turma}`].filter(Boolean).join(' · ')
-  const apresentacao =
-    p.apresentacao?.trim() ||
-    `Estudante do ${p.serie || 'ensino médio'}${p.turma ? ` ${p.turma}` : ''} de ${p.curso || 'Informática'} no ${p.itinerario || 'Itinerário Integrado SESI/SENAI'}. Aqui estão os projetos, códigos, registros e reflexões do meu ano letivo de ${p.ano_letivo || new Date().getFullYear()}.`
+  const pronto = !carregando && !!perfil && projetos !== null
 
-  const total = secoes.reduce((s, x) => s + (x.total ?? 0), 0)
+  useEffect(() => {
+    if (!pronto) return
+    iniciarMovimento()
+    montarMomentos(document)
+  }, [pronto])
+
+  const destaque = useMemo(() => projetos?.find((p) => p.imagens.length) ?? projetos?.[0], [projetos])
+  const outros = useMemo(() => (projetos ?? []).filter((p) => p !== destaque).slice(0, 4), [projetos, destaque])
+  // uma foto nunca aparece duas vezes: a da lista de partes é outra que não a do destaque
+  const fotoPartes = useMemo(() => {
+    const todas = (projetos ?? []).flatMap((p) => p.imagens)
+    return todas.find((img) => img.url !== destaque?.imagens[0]?.url) ?? null
+  }, [projetos, destaque])
+
+  if (erro && !perfil) return <div className="pagina wrap"><p>{erro}</p></div>
+  if (!pronto) return <Carregando />
+
+  const nome = nomeCurto(perfil)
+  const turma = [perfil.serie, perfil.turma].filter(Boolean).join(' ')
+  const lead =
+    perfil.apresentacao?.trim() ||
+    `Projetos, códigos e reflexões do ${turma || 'ensino médio'} do curso ${perfil.curso || 'técnico em Informática'}, no ${perfil.itinerario || 'Itinerário Integrado SESI/SENAI'}. Ano letivo de ${perfil.ano_letivo || new Date().getFullYear()}.`
+  const bimestrais = secoes.filter((s) => s.periodicidade === 'Bimestral').length
+
+  const botoes = (
+    <div className="btn-row">
+      <Link className="btn btn--primary" to={ROTA_PROJETOS}>{ACAO_PRINCIPAL}{SETA}</Link>
+      <Link className="btn btn--secondary" to="/secao/reflexao-critica">Ler a reflexão crítica</Link>
+    </div>
+  )
 
   return (
     <>
-      <section className="hero">
-        <div className="container hero__grade">
-          <div className="hero__texto">
-            <p className="sobretitulo">Portfólio anual · Ensino Médio</p>
-            <h1 className="hero__titulo">
-              Olá! Eu sou <span>{p.apelido?.trim() || p.nome}</span>
-            </h1>
-            <p className="hero__apresentacao">{apresentacao}</p>
+      {perfil.foto_url ? (
+        <section className="hero hero--split" data-enter aria-labelledby="hero-h">
+          <div className="wrap">
+            <div className="hero-text grid hero__grid">
+              <div className="hero__text span-5">
+                <h1 id="hero-h">Portfólio de Informática de {nome}</h1>
+                <p className="hero__lead">{lead}</p>
+                {botoes}
+              </div>
+              <div className="hero__media span-6 start-7">
+                <img {...fontes(perfil.foto_url, '(max-width: 639px) 100vw, (max-width: 1023px) 1100px, 1100px')} alt={`Foto de ${nome}`} fetchpriority="high" />
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="hero hero--statement" data-enter aria-labelledby="hero-h">
+          <div className="wrap">
+            <div className="hero-text hero__in">
+              <div>
+                <h1 id="hero-h">Portfólio de Informática de {nome}</h1>
+                <p className="hero__lead">{lead}</p>
+                {botoes}
+              </div>
+              <dl className="hero__facts">
+                <div><dt>Turma</dt><dd>{turma || 'Ensino médio'}</dd></div>
+                <div><dt>Curso</dt><dd>{perfil.curso}</dd></div>
+                <div><dt>Escola</dt><dd>{perfil.escola}</dd></div>
+                <div><dt>Ano letivo</dt><dd>{perfil.ano_letivo}</dd></div>
+              </dl>
+            </div>
+          </div>
+        </section>
+      )}
 
-            <ul className="chips">
-              {turma && <li>{turma}</li>}
-              {p.curso && <li>{p.curso}</li>}
-              {p.itinerario && <li>{p.itinerario}</li>}
-              {p.ano_letivo && <li>Ano letivo {p.ano_letivo}</li>}
-            </ul>
-
-            <div className="hero__acoes">
-              <Link to="/secao/projetos-e-trabalhos" className="botao">Ver meus projetos</Link>
-              <Link to="/secao/reflexao-critica" className="botao botao--suave">Minha reflexão crítica</Link>
-              {editando && (
-                <button className="botao botao--fantasma" onClick={() => setEditarPerfil(true)}>
-                  Editar perfil
-                </button>
+      {destaque && (
+        <section className="section ground-inverse" id="projetos" aria-labelledby="projetos-h">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="projetos-h">
+                Projetos do ano. <span className="muted">{plural(projetos.length, 'projeto publicado', 'projetos publicados')}.</span>
+              </h2>
+            </div>
+            <div className="grid grid--top">
+              <div className="span-5 stack-5">
+                <p className="t-label muted">
+                  {[destaque.bimestre && `${destaque.bimestre}º bimestre`, destaque.disciplina, formatarData(destaque.data_registro)]
+                    .filter(Boolean)
+                    .join(' · ') || 'Projeto mais recente'}
+                </p>
+                <h3 className="destaque__titulo">{destaque.titulo || 'Projeto sem título'}</h3>
+                {destaque.texto && <p>{resumo(destaque.texto, 160)}</p>}
+                <p><Link className="link" to={ROTA_PROJETOS}>Ler o projeto completo</Link></p>
+              </div>
+              {destaque.imagens.length > 0 ? (
+                <figure className="develop span-6 start-7" data-moment="picture-develops">
+                  <img
+                    {...fontes(destaque.imagens[0].url, '(max-width: 639px) 100vw, 900px')}
+                    alt={destaque.imagens[0].legenda || destaque.titulo || 'Imagem do projeto'}
+                    loading="lazy"
+                  />
+                </figure>
+              ) : (
+                outros.length > 0 && (
+                  <ul className="rows span-6 start-7">
+                    {outros.map((p) => (
+                      <li key={p.id}>
+                        <Link className="rows__name link" to={ROTA_PROJETOS}>{p.titulo || 'Projeto sem título'}</Link>
+                        <span className="rows__value">{p.bimestre ? `${p.bimestre}º bimestre` : p.disciplina}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )
               )}
             </div>
           </div>
+        </section>
+      )}
 
-          <div className="hero__imagem">
-            {p.foto_url ? <img src={p.foto_url} alt={`Foto de ${p.nome}`} /> : <Ilustracao />}
+      <section className={`section${fotoPartes ? ' partes--foto' : ''}`} id="partes" aria-labelledby="partes-h" style={{ "--hm": fotoPartes ? 1 : 2 }}>
+        <div className="wrap">
+          <div className="section-head">
+            <h2 id="partes-h">
+              As {secoes.length} partes do portfólio.{' '}
+              <span className="muted">{plural(bimestrais, 'é preenchida', 'são preenchidas')} a cada bimestre.</span>
+            </h2>
           </div>
-        </div>
-      </section>
-
-      <section className="container bloco">
-        <div className="bloco__cabeca">
-          <div>
-            <p className="sobretitulo">Como este portfólio está organizado</p>
-            <h2 className="titulo-secao">Sete partes, do começo ao fim do ano</h2>
-          </div>
-          <p className="bloco__resumo">
-            {total > 0
-              ? `${plural(total, 'registro publicado', 'registros publicados')} até agora.`
-              : 'As seções estão sendo preenchidas ao longo do ano.'}
-          </p>
-        </div>
-
-        <ol className="grade-secoes">
-          {secoes.map((s) => (
-            <li key={s.id}>
-              <Link to={`/secao/${s.id}`} className="cartao-secao">
-                <span className="cartao-secao__num">{numero(s.ordem)}</span>
-                <span className="cartao-secao__selo">{s.periodicidade}</span>
-                <h3>{s.titulo}</h3>
-                <p>{s.descricao}</p>
-                <span className="cartao-secao__pe">
-                  {s.total > 0 ? plural(s.total, 'registro', 'registros') : 'Em construção'}
-                  <span aria-hidden="true">→</span>
-                </span>
+          {fotoPartes ? (
+            <div className="grid grid--top">
+              <ul className="rows span-6">
+                {secoes.map((s) => (
+                  <li key={s.id}>
+                    <Link className="rows__name link" to={`/secao/${s.id}`}>{s.ordem}. {s.titulo}</Link>
+                    <span className="rows__value">{s.total ? plural(s.total, 'registro', 'registros') : s.periodicidade}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link className="frame frame--photo partes__foto span-6 start-7 m-zoom" to={ROTA_PROJETOS} aria-label={ACAO_PRINCIPAL}>
+                <img className="frame__img" {...fontes(fotoPartes.url, '(max-width: 639px) 100vw, 800px')} alt={fotoPartes.legenda || 'Imagem de um projeto'} />
               </Link>
-            </li>
-          ))}
-        </ol>
+            </div>
+          ) : (
+            <div className="grid grid--top">
+              {[secoes.slice(0, 4), secoes.slice(4)].map((grupo, i) => (
+                <ul key={i} className={`rows span-6${i ? ' start-7' : ''}`}>
+                  {grupo.map((s) => (
+                    <li key={s.id}>
+                      <Link className="rows__name link" to={`/secao/${s.id}`}>{s.ordem}. {s.titulo}</Link>
+                      <p>{s.descricao}</p>
+                      <span className="rows__value">{s.total ? plural(s.total, 'registro', 'registros') : s.periodicidade}</span>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
-
-      {editarPerfil && <FormPerfil aoFechar={() => setEditarPerfil(false)} />}
     </>
   )
 }

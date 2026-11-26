@@ -1,17 +1,18 @@
 import { useRef, useState } from 'react'
 import Modal from './Modal.jsx'
+import Campo from './Campo.jsx'
 import { api } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
 
 const CAMPOS = [
   ['nome', 'Nome completo'],
-  ['apelido', 'Como prefere ser chamada (opcional)'],
+  ['apelido', 'Nome que aparece no topo (opcional)'],
   ['serie', 'Série'],
   ['turma', 'Turma'],
   ['curso', 'Curso técnico'],
   ['itinerario', 'Itinerário formativo'],
   ['ano_letivo', 'Ano letivo'],
-  ['escola', 'Escola / unidade'],
+  ['escola', 'Escola'],
 ]
 
 export default function FormPerfil({ aoFechar }) {
@@ -20,6 +21,7 @@ export default function FormPerfil({ aoFechar }) {
   const [salvando, setSalvando] = useState(false)
   const [enviandoFoto, setEnviandoFoto] = useState(false)
   const [erro, setErro] = useState('')
+  const [erroNome, setErroNome] = useState('')
   const entrada = useRef(null)
 
   const muda = (campo) => (e) => setD((v) => ({ ...v, [campo]: e.target.value }))
@@ -41,7 +43,8 @@ export default function FormPerfil({ aoFechar }) {
 
   async function salvar(e) {
     e?.preventDefault()
-    if (!d.nome?.trim()) return setErro('O nome não pode ficar vazio.')
+    if (!d.nome?.trim()) return setErroNome('Escreva o nome completo.')
+    setErroNome('')
     setSalvando(true)
     setErro('')
     try {
@@ -59,74 +62,58 @@ export default function FormPerfil({ aoFechar }) {
   return (
     <Modal
       largo
-      titulo="Editar perfil e apresentação"
+      titulo="Editar o perfil"
       aoFechar={aoFechar}
       rodape={
         <>
-          {erro && <p className="erro-campo">{erro}</p>}
-          <button type="button" className="botao botao--fantasma" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" form="form-perfil" className="botao" disabled={salvando || enviandoFoto}>
-            {salvando ? 'Salvando…' : 'Salvar'}
+          <button type="submit" form="form-perfil" className="btn btn--primary" disabled={salvando || enviandoFoto}>
+            {salvando ? 'Salvando' : 'Salvar o perfil'}
           </button>
+          <button type="button" className="btn btn--secondary" onClick={aoFechar}>Cancelar</button>
+          <p className="form__status" role="status">{erro}</p>
         </>
       }
     >
-      <form id="form-perfil" className="form" onSubmit={salvar}>
-        <div className="form__foto">
-          <div className="form__foto-previa">
-            {d.foto_url ? <img src={d.foto_url} alt="" /> : <span>Sem foto</span>}
+      <form id="form-perfil" className="form" onSubmit={salvar} noValidate>
+        <div className="field field--full editor__foto">
+          <span className="field__rotulo">Foto</span>
+          {d.foto_url && <img src={d.foto_url} alt="Foto atual" />}
+          <p className="t-small">Com foto, a página inicial mostra a foto ao lado do texto. Sem foto, mostra só o texto e os dados da turma.</p>
+          <div className="btn-row">
+            <button type="button" className="btn btn--secondary" onClick={() => entrada.current?.click()} disabled={enviandoFoto}>
+              {enviandoFoto ? 'Enviando a foto' : d.foto_url ? 'Trocar a foto' : 'Enviar uma foto'}
+            </button>
+            {d.foto_url && (
+              <button type="button" className="btn btn--secondary" onClick={() => setD((v) => ({ ...v, foto_url: '' }))}>Tirar a foto</button>
+            )}
           </div>
-          <div>
-            <p className="form__dica">
-              Use uma foto sua ou uma imagem que represente você. Sem foto, o site mostra uma ilustração.
-            </p>
-            <div className="form__botoes">
-              <button type="button" className="botao botao--suave" onClick={() => entrada.current?.click()} disabled={enviandoFoto}>
-                {enviandoFoto ? 'Enviando…' : d.foto_url ? 'Trocar foto' : 'Enviar foto'}
-              </button>
-              {d.foto_url && (
-                <button type="button" className="botao botao--fantasma" onClick={() => setD((v) => ({ ...v, foto_url: '' }))}>
-                  Remover
-                </button>
-              )}
-            </div>
-            <input ref={entrada} type="file" accept="image/*" hidden onChange={trocarFoto} />
-          </div>
+          <input ref={entrada} type="file" accept="image/*" hidden onChange={trocarFoto} />
         </div>
 
-        <div className="form__grade">
-          {CAMPOS.map(([campo, rotulo]) => (
-            <label className="campo" key={campo}>
-              <span>{rotulo}</span>
-              <input value={d[campo] ?? ''} onChange={muda(campo)} />
-            </label>
-          ))}
-        </div>
+        {CAMPOS.map(([campo, rotulo]) => (
+          <Campo key={campo} id={`p-${campo}`} rotulo={rotulo} erro={campo === 'nome' ? erroNome : ''}>
+            <input
+              id={`p-${campo}`}
+              value={d[campo] ?? ''}
+              onChange={muda(campo)}
+              {...(campo === 'nome' ? { autoComplete: 'name', 'aria-invalid': !!erroNome || undefined, 'aria-describedby': erroNome ? 'p-nome-erro' : undefined } : {})}
+            />
+          </Campo>
+        ))}
 
-        <label className="campo">
-          <span>Apresentação (aparece no topo da página inicial)</span>
-          <textarea
-            rows={5}
-            value={d.apresentacao ?? ''}
-            onChange={muda('apresentacao')}
-            placeholder="Conte em poucas linhas quem você é, do que gosta e o que este portfólio mostra."
-          />
-        </label>
+        <Campo id="p-apresentacao" rotulo="Apresentação no topo da página inicial (deixe em branco para usar o texto padrão)" largo>
+          <textarea id="p-apresentacao" rows={4} value={d.apresentacao ?? ''} onChange={muda('apresentacao')} />
+        </Campo>
 
-        <div className="form__grade">
-          <label className="campo">
-            <span>E-mail de contato</span>
-            <input type="email" value={d.email ?? ''} onChange={muda('email')} />
-          </label>
-          <label className="campo">
-            <span>GitHub</span>
-            <input value={d.github_url ?? ''} onChange={muda('github_url')} placeholder="https://github.com/usuario" />
-          </label>
-          <label className="campo">
-            <span>LinkedIn</span>
-            <input value={d.linkedin_url ?? ''} onChange={muda('linkedin_url')} placeholder="https://linkedin.com/in/usuario" />
-          </label>
-        </div>
+        <Campo id="p-email" rotulo="E-mail de contato">
+          <input id="p-email" type="email" autoComplete="email" value={d.email ?? ''} onChange={muda('email')} />
+        </Campo>
+        <Campo id="p-github" rotulo="Endereço do GitHub">
+          <input id="p-github" type="url" value={d.github_url ?? ''} onChange={muda('github_url')} />
+        </Campo>
+        <Campo id="p-linkedin" rotulo="Endereço do LinkedIn">
+          <input id="p-linkedin" type="url" value={d.linkedin_url ?? ''} onChange={muda('linkedin_url')} />
+        </Campo>
       </form>
     </Modal>
   )

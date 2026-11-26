@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import Modal from './Modal.jsx'
+import Campo from './Campo.jsx'
 
-// Formulário de dois campos (título + texto), usado para seções e subtítulos.
-export default function FormSimples({ titulo, rotulo1, rotulo2, valor1 = '', valor2 = '', obrigatorio1 = true, aoFechar, aoSalvar }) {
+// Dois campos (título e texto), usado para partes e subtítulos.
+export default function FormSimples({ titulo, rotulo1, rotulo2, valor1 = '', valor2 = '', aoFechar, aoSalvar }) {
   const [a, setA] = useState(valor1)
   const [b, setB] = useState(valor2)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [erroA, setErroA] = useState('')
 
   async function salvar(e) {
     e.preventDefault()
-    if (obrigatorio1 && !a.trim()) return setErro(`Preencha “${rotulo1}”.`)
+    if (!a.trim()) return setErroA(`Escreva o ${rotulo1.toLowerCase()}.`)
+    setErroA('')
     setSalvando(true)
     setErro('')
     try {
@@ -27,23 +30,19 @@ export default function FormSimples({ titulo, rotulo1, rotulo2, valor1 = '', val
       aoFechar={aoFechar}
       rodape={
         <>
-          {erro && <p className="erro-campo">{erro}</p>}
-          <button type="button" className="botao botao--fantasma" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" form="form-simples" className="botao" disabled={salvando}>
-            {salvando ? 'Salvando…' : 'Salvar'}
-          </button>
+          <button type="submit" form="form-simples" className="btn btn--primary" disabled={salvando}>{salvando ? 'Salvando' : 'Salvar'}</button>
+          <button type="button" className="btn btn--secondary" onClick={aoFechar}>Cancelar</button>
+          <p className="form__status" role="status">{erro}</p>
         </>
       }
     >
-      <form id="form-simples" className="form" onSubmit={salvar}>
-        <label className="campo">
-          <span>{rotulo1}</span>
-          <input value={a} onChange={(e) => setA(e.target.value)} />
-        </label>
-        <label className="campo">
-          <span>{rotulo2}</span>
-          <textarea rows={4} value={b} onChange={(e) => setB(e.target.value)} />
-        </label>
+      <form id="form-simples" className="form" onSubmit={salvar} noValidate>
+        <Campo id="s-a" rotulo={rotulo1} erro={erroA} largo>
+          <input id="s-a" value={a} onChange={(e) => setA(e.target.value)} aria-invalid={!!erroA || undefined} aria-describedby={erroA ? 's-a-erro' : undefined} />
+        </Campo>
+        <Campo id="s-b" rotulo={rotulo2} largo>
+          <textarea id="s-b" rows={4} value={b} onChange={(e) => setB(e.target.value)} />
+        </Campo>
       </form>
     </Modal>
   )

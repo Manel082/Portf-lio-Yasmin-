@@ -1,5 +1,5 @@
 import { usePortfolio } from '../lib/contexto.jsx'
-import { iniciais } from '../lib/util.js'
+import { fontes } from '../lib/util.js'
 
 export default function FichaPerfil({ editando, aoEditar }) {
   const { perfil: p } = usePortfolio()
@@ -7,8 +7,7 @@ export default function FichaPerfil({ editando, aoEditar }) {
 
   const itens = [
     ['Nome', p.nome],
-    ['Série', p.serie],
-    ['Turma', p.turma],
+    ['Série e turma', [p.serie, p.turma].filter(Boolean).join(' ')],
     ['Curso', p.curso],
     ['Itinerário formativo', p.itinerario],
     ['Ano letivo', p.ano_letivo],
@@ -16,26 +15,27 @@ export default function FichaPerfil({ editando, aoEditar }) {
   ].filter(([, v]) => v)
 
   return (
-    <section id="identificacao" className="subtitulo">
-      <header className="subtitulo__cabeca">
-        <span className="subtitulo__num">1.0</span>
-        <h2>Identificação</h2>
-      </header>
-      <div className="ficha">
-        <div className="ficha__foto">
-          {p.foto_url ? <img src={p.foto_url} alt="" /> : <span>{iniciais(p.nome)}</span>}
-        </div>
-        <dl className="ficha__dados">
+    <section className="subtitulo" id="identificacao" aria-labelledby="identificacao-h">
+      <h2 id="identificacao-h">Identificação</h2>
+      <div className={`ficha grid grid--top${p.foto_url ? '' : ' ficha--sem-foto'}`}>
+        <dl className={`ficha__dados ${p.foto_url ? 'span-7' : 'span-12'}`}>
           {itens.map(([k, v]) => (
             <div key={k}>
-              <dt>{k}</dt>
+              <dt className="t-label muted">{k}</dt>
               <dd>{v}</dd>
             </div>
           ))}
         </dl>
+        {p.foto_url && (
+          <div className="frame frame--photo ficha__foto span-4 start-9">
+            <img className="frame__img" {...fontes(p.foto_url, '(max-width: 1023px) 100vw, 410px')} alt={`Foto de ${p.nome}`} />
+          </div>
+        )}
       </div>
       {editando && (
-        <button className="adicionar" onClick={aoEditar}>Editar identificação e foto</button>
+        <div className="btn-row">
+          <button className="btn btn--secondary" type="button" onClick={aoEditar}>Editar identificação e foto</button>
+        </div>
       )}
     </section>
   )

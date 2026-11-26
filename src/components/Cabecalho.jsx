@@ -1,58 +1,60 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { usePortfolio } from '../lib/contexto.jsx'
-import { ROTULO_CURTO, iniciais } from '../lib/util.js'
+import { ACAO_PRINCIPAL, PALAVRA_MENU, ROTA_PROJETOS, nomeCurto } from '../lib/util.js'
 
+const BARRAS = <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+const XIS = <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+
+// nav-centre: a marca na linha da esquerda, as palavras no meio, a ação principal na linha da direita.
+// No celular vira a folha de tela cheia do kit (.nav.is-open).
 export default function Cabecalho() {
-  const { secoes, perfil } = usePortfolio()
+  const { perfil, secoes } = usePortfolio()
   const [aberto, setAberto] = useState(false)
-  const [topo, setTopo] = useState(null)
-  const ref = useRef(null)
   const { pathname } = useLocation()
 
   useEffect(() => setAberto(false), [pathname])
-
   useEffect(() => {
-    document.body.classList.toggle('travado', aberto)
-    if (aberto && ref.current) setTopo(Math.round(ref.current.getBoundingClientRect().bottom))
+    document.body.classList.toggle('nav-locked', aberto)
+    const esc = (e) => e.key === 'Escape' && setAberto(false)
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
   }, [aberto])
 
-  return (
-    <header className="cabecalho" ref={ref}>
-      <div className="cabecalho__barra container">
-        <Link to="/" className="marca" aria-label="Página inicial">
-          <span className="marca__selo">{iniciais(perfil?.nome)}</span>
-          <span className="marca__texto">
-            <strong>Meu Portfólio</strong>
-            <small>SESI · SENAI</small>
-          </span>
-        </Link>
+  const palavras = secoes.filter((s) => PALAVRA_MENU[s.id])
 
+  return (
+    <header className={`nav nav--centre${aberto ? ' is-open' : ''}`}>
+      <div className="wrap nav__bar">
+        <a className="skip-link" href="#top">Pular para o conteúdo</a>
+        <Link className="nav__logo" to="/">
+          <span className="mark" data-mark="ring" aria-hidden="true" />
+          {nomeCurto(perfil) || 'Portfólio'}
+        </Link>
+        <nav className="nav__links" aria-label="Principal">
+          {palavras.map((s) => (
+            <div className="nav__item" key={s.id}>
+              <NavLink className="nav__link" to={`/secao/${s.id}`}>
+                {PALAVRA_MENU[s.id]}
+              </NavLink>
+            </div>
+          ))}
+          <div className="nav__item">
+            <Link className="nav__link" to="/#partes">Partes</Link>
+          </div>
+        </nav>
+        <div className="nav__actions">
+          <Link className="btn btn--primary" to={ROTA_PROJETOS}>{ACAO_PRINCIPAL}</Link>
+        </div>
         <button
-          className="menu-botao"
+          className="nav__toggle"
+          type="button"
           aria-expanded={aberto}
-          aria-controls="menu-principal"
+          aria-label="Menu"
           onClick={() => setAberto((v) => !v)}
         >
-          <span className="menu-botao__linhas" aria-hidden="true" />
-          <span className="sr">{aberto ? 'Fechar menu' : 'Abrir menu'}</span>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">{aberto ? XIS : BARRAS}</svg>
         </button>
-
-        <nav id="menu-principal" className={`menu ${aberto ? 'menu--aberto' : ''}`}
-          style={aberto && topo ? { top: topo } : undefined}
-          aria-label="Seções"
-        >
-          <NavLink to="/" end className="menu__link">
-            Início
-          </NavLink>
-          {secoes.map((s) => (
-            <NavLink key={s.id} to={`/secao/${s.id}`} className="menu__link">
-              <span className="menu__num">{s.ordem}</span>
-              <span className="menu__curto">{ROTULO_CURTO[s.id] ?? s.titulo}</span>
-              <span className="menu__longo">{s.titulo}</span>
-            </NavLink>
-          ))}
-        </nav>
       </div>
     </header>
   )
