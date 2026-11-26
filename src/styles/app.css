@@ -132,3 +132,8 @@ body.editando { padding-bottom: 96px; }
 @media (min-width: 640px) and (max-width: 1023px) {
   footer.closing .closing__links .grid > .footer__col { grid-column: auto / span 4; }
 }
+
+/* ---------------------------------------------------------------- troca de tela (Motion) */
+.cortina { position: fixed; inset: 0; z-index: 65; background: var(--p-inv-bg); display: grid; place-items: center; pointer-events: none; will-change: transform; }
+.cortina__marca { width: 56px; height: 56px; background: var(--p-inv-ink); -webkit-mask: var(--mark-ring) center / contain no-repeat; mask: var(--mark-ring) center / contain no-repeat; }
+:root { --mark-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z'/%3E%3C/svg%3E"); }

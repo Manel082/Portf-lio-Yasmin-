@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { Revela, grupo, item } from '../lib/animacao.jsx'
 import { api } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
 import { iniciarMovimento } from '../lib/kit.js'
@@ -102,41 +104,42 @@ export default function Secao() {
   }
 
   const cartoes = (lista, sub, nivel) =>
-    lista.map((r) => (
+    lista.map((r, i) => (
+      <Revela key={r.id} atraso={Math.min(i, 3) * 0.08}>
       <CartaoRegistro
-        key={r.id}
         registro={r}
         nivel={nivel}
         editando={editando}
         aoEditar={() => setFormReg({ subtitulo: sub, registro: r })}
         aoExcluir={() => excluirRegistro(r)}
       />
+      </Revela>
     ))
 
   return (
     <div className="pagina">
       <div className="wrap">
-        <header className="pagina__topo">
-          <p className="t-label muted">
+        <motion.header className="pagina__topo" variants={grupo} initial="hidden" animate="show" key={secao.id}>
+          <motion.p variants={item} className="t-label muted">
             Parte {secao.ordem} de {secoes.length}, {secao.periodicidade.toLowerCase()}
-          </p>
-          <h1>{secao.titulo}</h1>
-          {secao.descricao && <p className="t-lead measure">{secao.descricao}</p>}
+          </motion.p>
+          <motion.h1 variants={item}>{secao.titulo}</motion.h1>
+          {secao.descricao && <motion.p variants={item} className="t-lead measure">{secao.descricao}</motion.p>}
           {editando && (
             <div className="btn-row">
               <button className="btn btn--secondary" type="button" onClick={() => setFormSecao(true)}>Editar título e descrição</button>
             </div>
           )}
           {secao.subtitulos.length > 1 && (
-            <nav className="pagina__indice" aria-label="Nesta parte">
+            <motion.nav variants={item} className="pagina__indice" aria-label="Nesta parte">
               <ul>
                 {secao.subtitulos.map((t) => (
                   <li key={t.id}><a className="link" href={`#sub-${t.id}`}>{t.titulo}</a></li>
                 ))}
               </ul>
-            </nav>
+            </motion.nav>
           )}
-        </header>
+        </motion.header>
 
         {secao.id === 'quem-sou-eu' && <FichaPerfil editando={editando} aoEditar={() => setFormPerfil(true)} />}
 
@@ -148,7 +151,7 @@ export default function Secao() {
             const semBimestre = regs.filter((r) => !r.bimestre)
             return (
               <section key={sub.id} id={`sub-${sub.id}`} className="subtitulo" aria-labelledby={`sub-h-${sub.id}`}>
-                <h2 id={`sub-h-${sub.id}`}>{sub.titulo}</h2>
+                <Revela as="h2" id={`sub-h-${sub.id}`}>{sub.titulo}</Revela>
 
                 {editando && (
                   <div className="subtitulo__edicao">
@@ -207,7 +210,7 @@ export default function Secao() {
           </div>
         )}
 
-        <nav className="paginacao" aria-label="Outras partes">
+        <Revela as="nav" className="paginacao" aria-label="Outras partes">
           {anterior ? (
             <Link className="paginacao__link card" to={`/secao/${anterior.id}`}>
               <span className="t-label muted">Parte anterior</span>
@@ -225,7 +228,7 @@ export default function Secao() {
               <span className="t-card">{proxima.titulo}</span>
             </Link>
           )}
-        </nav>
+        </Revela>
       </div>
 
       {formReg && (

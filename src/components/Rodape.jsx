@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Revela } from '../lib/animacao.jsx'
 import { usePortfolio } from '../lib/contexto.jsx'
 import { ACAO_PRINCIPAL, ROTA_PROJETOS, nomeCurto, urlSegura } from '../lib/util.js'
 
@@ -24,12 +25,12 @@ export default function Rodape() {
   return (
     <footer className="footer closing footer--dark ground-inverse g2m" id="contato" aria-labelledby="close-h">
       <div className="wrap">
-        <div className="closing__cta close--type">
+        <Revela className="closing__cta close--type">
           <div className="section-head">
             <h2 id="close-h">Projetos do {perfil?.serie || '3º ano'}{perfil?.turma ? ` ${perfil.turma}` : ''} em {ano}</h2>
           </div>
           <Link className="btn btn--primary btn--xl btn--wide" to={ROTA_PROJETOS}>{ACAO_PRINCIPAL}{SETA}</Link>
-        </div>
+        </Revela>
 
         <div className="closing__links">
           <div className="grid">

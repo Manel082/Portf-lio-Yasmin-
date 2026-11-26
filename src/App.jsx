@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { Cortina, pagina } from './lib/animacao.jsx'
 import { createPortal } from 'react-dom'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import Cabecalho from './components/Cabecalho.jsx'
@@ -12,20 +14,21 @@ import { usePortfolio } from './lib/contexto.jsx'
 import { nomeCurto } from './lib/util.js'
 
 export default function App() {
-  const { pathname, hash } = useLocation()
+  const location = useLocation()
+  const { pathname, hash } = location
   const { perfil, sessao } = usePortfolio()
+  const primeira = useRef(true)
+  const ultimo = useRef(pathname)
+  if (ultimo.current !== pathname) {
+    primeira.current = false
+    ultimo.current = pathname
+  }
 
-  // troca de página: volta ao topo, ou vai até a âncora (/#partes)
+  // na mesma página, um link com âncora (/#partes) rola até ela
   useEffect(() => {
-    if (hash) {
-      const alvo = document.getElementById(hash.slice(1))
-      if (alvo) {
-        alvo.scrollIntoView()
-        return
-      }
-    }
-    window.scrollTo(0, 0)
-  }, [pathname, hash])
+    if (!hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+  }, [hash])
 
   useEffect(() => {
     if (perfil?.nome) {
@@ -38,19 +41,23 @@ export default function App() {
   }, [sessao])
 
   return createPortal(
-    <>
+    <MotionConfig reducedMotion="user">
       <Cabecalho />
-      <main id="top">
-        <Routes>
-          <Route path="/" element={<Inicio />} />
-          <Route path="/secao/:id" element={<Secao />} />
-          <Route path="/entrar" element={<Entrar />} />
-          <Route path="*" element={<NaoEncontrada />} />
-        </Routes>
-      </main>
+      {/* troca de tela: a página atual sai, a cortina passa e a nova entra; o topo volta para cima no meio */}
+      <AnimatePresence mode="wait" initial={false} onExitComplete={() => !location.hash && window.scrollTo(0, 0)}>
+        <motion.main key={pathname} id="top" variants={pagina} initial="initial" animate="animate" exit="exit">
+          <Routes location={location}>
+            <Route path="/" element={<Inicio />} />
+            <Route path="/secao/:id" element={<Secao />} />
+            <Route path="/entrar" element={<Entrar />} />
+            <Route path="*" element={<NaoEncontrada />} />
+          </Routes>
+        </motion.main>
+      </AnimatePresence>
       <Rodape />
       <BarraEdicao />
-    </>,
+      <Cortina key={pathname} primeira={primeira.current} />
+    </MotionConfig>,
     document.body,
   )
 }
