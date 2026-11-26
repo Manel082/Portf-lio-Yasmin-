@@ -159,6 +159,9 @@ const demo = {
     gravarDemo(db)
     ouvintesDemo.forEach((fn) => fn())
   },
+  async trocarSenha() {
+    throw new Error('No modo demonstração não existe senha.')
+  },
   async sair() {
     const db = lerDemo()
     db.logada = false
@@ -270,6 +273,9 @@ const remoto = {
   },
   async entrar(email, senha) {
     ok(await supabase.auth.signInWithPassword({ email, password: senha }))
+  },
+  async trocarSenha(nova) {
+    ok(await supabase.auth.updateUser({ password: nova }))
   },
   async sair() {
     await supabase.auth.signOut()

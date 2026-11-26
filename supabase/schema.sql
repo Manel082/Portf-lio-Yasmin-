@@ -20,8 +20,11 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (select 1 from public.admins where user_id = auth.uid());
+  select exists (select 1 from public.admins where user_id = (select auth.uid()));
 $$;
+
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Perfil (linha única): dados do "Quem Sou Eu" e do topo do site
@@ -95,7 +98,7 @@ create index if not exists registros_subtitulo_idx on public.registros (subtitul
 
 -- updated_at automático
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
@@ -125,7 +128,7 @@ alter table public.registros  enable row level security;
 
 drop policy if exists "admin ve a si mesma" on public.admins;
 create policy "admin ve a si mesma" on public.admins
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 do $$
 declare t text;
@@ -152,9 +155,9 @@ insert into storage.buckets (id, name, public)
 values ('portfolio', 'portfolio', true)
 on conflict (id) do update set public = true;
 
+-- Bucket público: as imagens abrem pela URL pública sem política de SELECT,
+-- e assim ninguém consegue listar os arquivos do bucket.
 drop policy if exists "portfolio leitura" on storage.objects;
-create policy "portfolio leitura" on storage.objects
-  for select to anon, authenticated using (bucket_id = 'portfolio');
 
 drop policy if exists "portfolio admin envia" on storage.objects;
 create policy "portfolio admin envia" on storage.objects

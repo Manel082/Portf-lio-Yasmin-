@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, MODO_DEMO } from '../lib/api.js'
 import { usePortfolio } from '../lib/contexto.jsx'
 
@@ -22,7 +22,10 @@ export default function BarraEdicao() {
               : 'Modo edição ativo. As mudanças aparecem para todo mundo.'
             : 'Sua conta entrou, mas ainda não tem permissão para editar.'}
         </span>
-        <button className="barra-edicao__sair" onClick={sair}>Sair</button>
+        <span className="barra-edicao__acoes">
+          {!MODO_DEMO && <Link to="/entrar" className="barra-edicao__sair">Trocar senha</Link>}
+          <button className="barra-edicao__sair" onClick={sair}>Sair</button>
+        </span>
       </div>
     </div>
   )
