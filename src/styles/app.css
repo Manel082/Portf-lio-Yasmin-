@@ -120,8 +120,20 @@ body.editando { padding-bottom: 96px; }
 }
 
 .editor-imagens__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.editor-imagens__item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-4); align-items: start; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); }
-.editor-imagens__item img { width: 96px; height: 72px; object-fit: cover; border-radius: var(--r-sm); }
+.editor-imagens__area { display: grid; justify-items: start; gap: var(--s-3); padding: var(--s-5); border: 2px dashed var(--line-strong); border-radius: var(--r-md); transition: background-color .15s, border-color .15s; }
+.editor-imagens__area p { margin: 0; }
+.editor-imagens__area.is-sobre { border-color: var(--action); background: color-mix(in oklab, var(--action) 8%, var(--bg)); }
+.editor-imagens__item { position: relative; display: grid; grid-template-columns: 44px 120px minmax(0, 1fr); gap: var(--s-4); align-items: start; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); list-style: none; }
+.editor-imagens__alca { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: 22px; cursor: grab; touch-action: none; }
+.editor-imagens__alca:active { cursor: grabbing; }
+.editor-imagens__miniatura { position: relative; }
+.editor-imagens__miniatura img { width: 120px; height: 90px; object-fit: cover; border-radius: var(--r-sm); display: block; pointer-events: none; }
+.editor-imagens__capa { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 999px; background: var(--p-inv-bg); color: var(--p-inv-ink); font-size: var(--t-label); font-weight: 500; }
+@media (max-width: 639px) {
+  .editor-imagens__item { grid-template-columns: 44px minmax(0, 1fr); }
+  .editor-imagens__item > .field { grid-column: 1 / -1; }
+  .editor-imagens__miniatura img { width: 100%; height: 140px; }
+}
 
 .btn.perigo { color: color-mix(in oklab, #d92d20 75%, var(--ink)); }
 
