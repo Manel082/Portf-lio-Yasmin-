@@ -13,7 +13,8 @@
   #partes.partes--foto .grid > .partes__foto { grid-column: 7 / span 6; margin-top: 0; aspect-ratio: 4 / 5; }
 }
 @media (max-width: 639px) {
-  #partes.partes--foto .partes__foto { aspect-ratio: 3 / 1; margin-top: var(--s-5); }
+  /* no celular a lista fica sozinha: a foto, cortada em faixa fina, ficava ilegível (prints de tela, principalmente) */
+  #partes.partes--foto .partes__foto { display: none; }
   #partes.partes--foto h2 .muted { display: none; }
   #partes.partes--foto .rows > li { padding-block: var(--s-3); }
 }
