@@ -27,7 +27,7 @@ export default function Rodape() {
       <div className="wrap">
         <Revela className="closing__cta close--type">
           <div className="section-head">
-            <h2 id="close-h">Projetos do {perfil?.serie || '3º ano'}{perfil?.turma ? ` ${perfil.turma}` : ''} em {ano}</h2>
+            <h2 id="close-h">Registros do {perfil?.serie || '3º ano'}{perfil?.turma ? ` ${perfil.turma}` : ''} em {ano}</h2>
           </div>
           <Link className="btn btn--primary btn--xl btn--wide" to={ROTA_PROJETOS}>{ACAO_PRINCIPAL}{SETA}</Link>
         </Revela>

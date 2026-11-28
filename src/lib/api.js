@@ -67,7 +67,7 @@ function gravarDemo(db) {
 // Só no build de teste (VITE_TESTE_CHEIO=1): um projeto com imagens, para checar a página cheia.
 function registrosDeTeste() {
   return [{
-    id: 'teste-1', subtitulo_id: 'projetos-e-trabalhos-1', titulo: 'Diário de Bordo, API de portfólio para estudantes',
+    id: 'teste-1', subtitulo_id: 'participacao-nas-aulas-1', titulo: 'Diário de Bordo, API de portfólio para estudantes',
     bimestre: 3, disciplina: 'Projeto de Back-end', data_registro: '2026-09-18',
     texto: 'API REST para estudantes guardarem projetos, com cadastro de usuário e CRUD de projetos. A modelagem tem Usuário, Projeto e Mídia, em PostgreSQL com Prisma.',
     imagens: [{ url: '/teste/b.jpg', legenda: 'Tela do projeto' }, { url: '/teste/c.jpg', legenda: 'Equipe testando a API' }],
@@ -93,7 +93,7 @@ const demo = {
   },
   async listSecoes() {
     const db = lerDemo()
-    return db.secoes.sort(ordenar).map((s) => ({
+    return db.secoes.filter((s) => !s.oculta).sort(ordenar).map((s) => ({
       ...s,
       subtitulos: db.subtitulos.filter((t) => t.secao_id === s.id).sort(ordenar),
       total: db.registros.filter((r) =>
@@ -212,7 +212,8 @@ const remoto = {
     return ok(await supabase.from('perfil').upsert({ ...resto, id: 1 }).select().single())
   },
   async listSecoes() {
-    const secoes = ok(await supabase.from('secoes').select('*').order('ordem'))
+    // partes ocultas (secoes.oculta) somem do site; o que tiver nelas fica guardado no banco
+    const secoes = ok(await supabase.from('secoes').select('*').eq('oculta', false).order('ordem'))
     const subtitulos = ok(await supabase.from('subtitulos').select('*').order('ordem'))
     const registros = ok(await supabase.from('registros').select('id, subtitulo_id'))
     const secaoDoSub = Object.fromEntries(subtitulos.map((t) => [t.id, t.secao_id]))

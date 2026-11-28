@@ -3,11 +3,13 @@ export const PALAVRA_MENU = {
   'quem-sou-eu': 'Sobre',
   'fundamentos-teoricos': 'Teoria',
   'participacao-nas-aulas': 'Aulas',
-  'reflexao-critica': 'Reflexão',
+  'aprendizados-para-a-vida': 'Aprendizados',
 }
 
-export const ROTA_PROJETOS = '/secao/projetos-e-trabalhos'
-export const ACAO_PRINCIPAL = 'Ver os projetos'
+// a parte com fotos e registros do ano; é para onde levam o botão principal e a faixa escura
+export const SECAO_DESTAQUE = 'participacao-nas-aulas'
+export const ROTA_PROJETOS = `/secao/${SECAO_DESTAQUE}`
+export const ACAO_PRINCIPAL = 'Ver as atividades'
 
 // "Yasmin Alves do Rego Silva" -> "Yasmin Silva" (ou o apelido, se ela preencher)
 export function nomeCurto(perfil) {

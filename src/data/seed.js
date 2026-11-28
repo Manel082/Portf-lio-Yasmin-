@@ -42,6 +42,7 @@ export const SECOES_INICIAIS = [
   },
   {
     id: 'projetos-e-trabalhos',
+    oculta: true,
     ordem: 4,
     titulo: 'Projetos e Trabalhos',
     periodicidade: 'Bimestral',
@@ -49,6 +50,7 @@ export const SECOES_INICIAIS = [
   },
   {
     id: 'reflexao-critica',
+    oculta: true,
     ordem: 5,
     titulo: 'Reflexão Crítica',
     periodicidade: 'Anual',
@@ -56,6 +58,7 @@ export const SECOES_INICIAIS = [
   },
   {
     id: 'conexoes-interdisciplinares',
+    oculta: true,
     ordem: 6,
     titulo: 'Conexões Interdisciplinares',
     periodicidade: 'Anual',

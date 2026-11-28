@@ -56,6 +56,7 @@ create table if not exists public.secoes (
   titulo         text not null,
   periodicidade  text not null check (periodicidade in ('Anual', 'Bimestral')),
   descricao      text default '',
+  oculta         boolean not null default false,   -- true = a parte some do site, o conteúdo fica guardado
   updated_at     timestamptz not null default now()
 );
 
@@ -248,3 +249,7 @@ where not exists (select 1 from public.subtitulos);
 -- insert into public.admins (user_id)
 -- select id from auth.users where email = 'email-da-aluna@exemplo.com';
 -- ---------------------------------------------------------------------
+
+-- 28/11/2026: Projetos e Trabalhos, Reflexão Crítica e Conexões Interdisciplinares saíram do site.
+-- Estavam vazias; ficam ocultas, não apagadas. Para trazer uma de volta: update public.secoes set oculta = false where id = '...';
+update public.secoes set oculta = true where id in ('projetos-e-trabalhos', 'reflexao-critica', 'conexoes-interdisciplinares');

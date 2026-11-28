@@ -121,7 +121,7 @@ export default function Secao() {
       <div className="wrap">
         <motion.header className="pagina__topo" variants={grupo} initial="hidden" animate="show" key={secao.id}>
           <motion.p variants={item} className="t-label muted">
-            Parte {secao.ordem} de {secoes.length}, {secao.periodicidade.toLowerCase()}
+            Parte {indice + 1} de {secoes.length}, {secao.periodicidade.toLowerCase()}
           </motion.p>
           <motion.h1 variants={item}>{secao.titulo}</motion.h1>
           {secao.descricao && <motion.p variants={item} className="t-lead measure">{secao.descricao}</motion.p>}
@@ -236,7 +236,7 @@ export default function Secao() {
           subtitulo={formReg.subtitulo}
           registro={formReg.registro}
           bimestral={bimestral}
-          extrasAbertos={secao.id === 'projetos-e-trabalhos'}
+          extrasAbertos={false}
           aoFechar={() => setFormReg(null)}
           aoSalvar={depoisDeSalvar}
         />
